@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en" data-reader-theme="parchment">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Zyrra Ashram — 3D Forest Library &amp; AI Sanctuary</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <meta name="theme-color" content="#0d1713" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Marcellus+SC&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="styles/ashram.css" />
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body>
+  <canvas id="forest-canvas" aria-hidden="true"></canvas>
+  <div class="ash-vignette" aria-hidden="true"></div>
+
+  <div class="ash-app" id="ash-app">
+    <!-- Compact Top Bar -->
+    <header class="ash-topbar">
+      <div class="ash-brand">
+        <button class="ash-icon-btn" id="toggle-desk-btn" title="Home Desk / Reader" aria-label="Toggle Home Desk"><i data-lucide="home" class="zy-ico"></i></button>
+        <button class="ash-icon-btn ash-tablet-only" id="toggle-library-btn" aria-label="Open Library"><i data-lucide="library" class="zy-ico"></i></button>
+        <img src="assets/icon.svg" alt="Zyrra Ashram" width="26" height="26" />
+        <div>
+          <strong><span class="ash-brand-prefix">Zyrra </span>Ashram</strong>
+          <small id="storage-status">OPFS · Ready</small>
+        </div>
+      </div>
+
+      <div class="ash-top-controls">
+        <div class="ash-tod-group" role="group" aria-label="Forest time of day">
+          <button class="ash-chip" data-tod="dawn" title="Dawn"><i data-lucide="sunrise" class="zy-ico"></i><span> Dawn</span></button>
+          <button class="ash-chip" data-tod="day" title="Day"><i data-lucide="sun" class="zy-ico"></i><span> Day</span></button>
+          <button class="ash-chip" data-tod="dusk" title="Dusk"><i data-lucide="sunset" class="zy-ico"></i><span> Dusk</span></button>
+          <button class="ash-chip active" data-tod="night" title="Night"><i data-lucide="moon" class="zy-ico"></i><span> Night</span></button>
+        </div>
+        <button class="ash-icon-btn ash-mobile-only" id="tod-cycle-btn" title="Cycle Time of Day"><i data-lucide="moon" class="zy-ico"></i></button>
+
+        <div class="ash-timer-pill" id="timer-pill">
+          <span id="timer-display">25:00</span>
+          <button id="timer-toggle" title="Start / Pause"><i data-lucide="play" class="zy-ico"></i></button>
+          <button id="timer-reset" title="Reset"><i data-lucide="rotate-ccw" class="zy-ico"></i></button>
+          <button id="bowl-btn" title="Singing Bowl"><i data-lucide="bell" class="zy-ico"></i></button>
+        </div>
+
+        <button class="ash-btn-amber" id="top-unlock-btn" hidden title="Unlock full library"><i data-lucide="lock" class="zy-ico"></i> Unlock All</button>
+        <button class="ash-icon-btn" id="mute-audio-btn" title="Mute / Unmute Forest Ambience" aria-label="Mute or unmute forest ambience"><i data-lucide="volume-2" class="zy-ico"></i></button>
+        <button class="ash-icon-btn" id="toggle-audio-btn" title="Soundscape"><i data-lucide="headphones" class="zy-ico"></i></button>
+        <button class="ash-icon-btn" id="toggle-zen-btn" title="Zen Focus Mode"><i data-lucide="maximize-2" class="zy-ico"></i></button>
+        <button class="ash-icon-btn" id="open-settings-btn" title="Settings &amp; OPFS"><i data-lucide="settings" class="zy-ico"></i></button>
+      </div>
+    </header>
+
+    <div class="ash-sheet-backdrop" id="sheet-backdrop" hidden></div>
+
+    <!-- Artefact-style Liquid Glass Home Desk -->
+    <section class="ash-desk" id="ash-desk" aria-label="Sanctuary Desk">
+      <div class="ash-desk-head">
+        <div>
+          <span class="ash-eyebrow">SANCTUARY DESK</span>
+          <h1 class="ash-desk-title" id="desk-title">Your Sanctuary</h1>
+          <p class="ash-muted" id="desk-subtitle">Loading your books…</p>
+        </div>
+        <label class="ash-btn-amber" id="desk-add-book-btn" style="cursor:pointer" hidden>
+          <i data-lucide="plus" class="zy-ico"></i> Add Book
+          <input type="file" id="desk-head-upload" accept=".pdf,.md,.markdown,.docx,.txt" multiple hidden />
+        </label>
+        <button class="ash-btn-ghost" id="desk-export-notes-btn" hidden>
+          <i data-lucide="download" class="zy-ico"></i> Export .md
+        </button>
+        <button class="ash-btn-ghost" id="desk-clear-goals-btn" hidden>
+          <i data-lucide="check-check" class="zy-ico"></i> Clear Done
+        </button>
+      </div>
+      <div class="ash-bento" id="desk-bento"></div>
+
+      <!-- Floating Bottom Navigation Bar (Hero page only) -->
+      <nav class="ash-desk-nav" id="desk-nav" aria-label="Desk navigation">
+        <button class="ash-dnav-btn active" data-dchip="home"><i data-lucide="home" class="zy-ico"></i><span>Home</span></button>
+        <button class="ash-dnav-btn" data-dchip="books"><i data-lucide="book-open" class="zy-ico"></i><span>Books</span></button>
+        <button class="ash-dnav-btn" data-dchip="notes"><i data-lucide="bookmark" class="zy-ico"></i><span>Notes</span></button>
+        <button class="ash-dnav-btn" data-dchip="goals"><i data-lucide="check-square" class="zy-ico"></i><span>Goals</span></button>
+      </nav>
+    </section>
+
+    <!-- Main Sanctuary -->
+    <div class="ash-workspace" id="ash-workspace" hidden>
+      <!-- Left: OPFS Library, Notes & Goals -->
+      <aside class="ash-panel ash-library" id="library-panel">
+        <div class="ash-panel-head">
+          <div class="ash-tabs" style="flex:1;grid-template-columns:repeat(3,1fr)">
+            <button class="ash-tab active" data-ltab="books"><i data-lucide="book-open" class="zy-ico"></i> Books</button>
+            <button class="ash-tab" data-ltab="notes"><i data-lucide="notebook-pen" class="zy-ico"></i> Notes</button>
+            <button class="ash-tab" data-ltab="goals"><i data-lucide="check-square" class="zy-ico"></i> Goals</button>
+          </div>
+          <button class="ash-icon-btn ash-tablet-only" id="close-library-btn" aria-label="Close Library"><i data-lucide="x" class="zy-ico"></i></button>
+        </div>
+
+        <section id="ltab-books" class="ash-tab-pane">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <p class="ash-muted">PDF, MD &amp; DOCX in OPFS.</p>
+            <label class="ash-btn-amber" style="cursor:pointer">
+              + Add
+              <input type="file" id="doc-upload" accept=".pdf,.md,.markdown,.docx,.txt" multiple hidden />
+            </label>
+          </div>
+          <div class="ash-doc-list" id="doc-list"></div>
+        </section>
+
+        <section id="ltab-notes" class="ash-tab-pane" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <p class="ash-muted">Saved highlights</p>
+            <button class="ash-chip" id="export-notes-btn"><i data-lucide="download" class="zy-ico"></i> Export .md</button>
+          </div>
+          <div class="ash-doc-list" id="notes-list"></div>
+        </section>
+
+        <section id="ltab-goals" class="ash-tab-pane" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <span class="ash-muted" id="focus-mins-badge">0 mins focused</span>
+            <button class="ash-chip" id="open-breathe-btn"><i data-lucide="wind" class="zy-ico"></i> Breathe</button>
+          </div>
+          <form id="goal-form" style="display:flex;gap:5px">
+            <input type="text" id="goal-input" class="ash-goal-input" placeholder="Add study goal..." required />
+            <button type="submit" class="ash-btn-amber">+</button>
+          </form>
+          <div class="ash-doc-list" id="goals-list"></div>
+        </section>
+      </aside>
+
+      <div class="ash-resizer" id="resizer-left" aria-hidden="true"></div>
+
+      <!-- Center: Easy-to-Read Zen Reader -->
+      <main class="ash-reader-wrap" id="reader-wrap">
+        <div class="ash-reader-toolbar" id="reader-toolbar">
+          <button class="ash-icon-btn" id="reader-home-btn" title="Sanctuary Desk" aria-label="Back to Sanctuary Desk"><i data-lucide="home" class="zy-ico"></i></button>
+          <button class="ash-icon-btn" id="reader-lib-btn" title="Toggle Library" aria-label="Toggle Library"><i data-lucide="library" class="zy-ico"></i></button>
+          <div class="ash-reader-title">
+            <strong id="active-doc-title">Welcome to Zyrra Ashram</strong>
+            <small id="active-doc-meta">MD · OPFS</small>
+          </div>
+          <div class="ash-reader-actions">
+            <div class="ash-timer-pill ash-reader-timer" id="reader-timer-pill">
+              <span id="reader-timer-display">25:00</span>
+              <button id="reader-timer-toggle" title="Start / Pause Pomodoro" aria-label="Start or Pause Pomodoro"><i data-lucide="play" class="zy-ico"></i></button>
+            </div>
+            <button class="ash-btn-ghost" id="toc-btn" title="Table of Contents" hidden><i data-lucide="list" class="zy-ico"></i><span class="ash-btn-lbl"> TOC</span></button>
+            <button class="ash-btn-ghost" id="save-note-btn" title="Save selected text as note"><i data-lucide="bookmark" class="zy-ico"></i><span class="ash-btn-lbl"> Note</span></button>
+            <button class="ash-btn-ghost" id="reader-theme-btn" title="Toggle Parchment / Night"><i data-lucide="scroll-text" class="zy-ico"></i></button>
+            <button class="ash-btn-ghost" id="explain-selection-btn" title="Explain selection with AI"><i data-lucide="sparkles" class="zy-ico"></i><span class="ash-btn-lbl"> Explain</span></button>
+            <button class="ash-icon-btn" id="reader-dl-btn" title="Download Document" aria-label="Download Document"><i data-lucide="download" class="zy-ico"></i></button>
+            <button class="ash-icon-btn" id="reader-zen-btn" title="Zen Focus Mode" aria-label="Toggle Zen Focus Mode"><i data-lucide="maximize-2" class="zy-ico"></i></button>
+            <button class="ash-icon-btn" id="reader-ai-btn" title="Toggle AI Sage" aria-label="Toggle AI Sage"><i data-lucide="panel-right" class="zy-ico"></i></button>
+          </div>
+        </div>
+
+        <div class="ash-pdf-loader" id="pdf-loader" hidden>
+          <div class="ash-pdf-loader-card">
+            <div class="ash-pdf-loader-head">
+              <span id="pdf-loader-label">Loading PDF…</span>
+              <span id="pdf-loader-pct">0%</span>
+            </div>
+            <div class="ash-pdf-loader-bar" id="pdf-loader-bar"><span id="pdf-loader-fill"></span></div>
+          </div>
+        </div>
+
+        <article class="ash-reader-body" id="reader-body">
+          <div class="ash-prose" id="doc-content"></div>
+          <div class="ash-pdf-stage" id="pdf-stage" hidden>
+            <canvas id="pdf-canvas"></canvas>
+          </div>
+        </article>
+
+        <div class="ash-bottom-controls" id="reader-bottom-controls" role="group" aria-label="Page and zoom controls">
+          <button class="ash-bc-btn" id="page-prev-btn" aria-label="Previous page">‹</button>
+          <span class="ash-bc-page" id="page-num-badge" title="Current page">1 / 1</span>
+          <button class="ash-bc-btn" id="page-next-btn" aria-label="Next page">›</button>
+          <span class="ash-bc-sep" id="page-zoom-sep" aria-hidden="true"></span>
+          <button class="ash-bc-btn" id="zoom-out-btn" aria-label="Zoom out">−</button>
+          <span class="ash-bc-zoom" id="zoom-pct-badge">100%</span>
+          <button class="ash-bc-btn" id="zoom-in-btn" aria-label="Zoom in">+</button>
+          <button class="ash-bc-btn ash-bc-fit-btn" id="pdf-fit-btn" title="Fit to width" aria-label="Fit PDF to width"><i data-lucide="scan" class="zy-ico"></i></button>
+          <span class="ash-bc-sep" aria-hidden="true"></span>
+          <button class="ash-bc-btn ash-bc-interact-btn" id="reader-interact-btn" title="Select mode — drag to pan, select text" aria-label="Toggle pan or select mode"><i data-lucide="mouse-pointer" class="zy-ico"></i></button>
+          <span class="ash-bc-sep" aria-hidden="true"></span>
+          <button class="ash-bc-btn ash-bc-mode-btn" id="read-mode-btn" title="Switch: Scroll / Page mode" aria-label="Toggle scroll or page mode"><i data-lucide="book-open" class="zy-ico"></i></button>
+        </div>
+        <button class="ash-fab-ai" id="fab-ai-sage" title="Open AI Sage" aria-label="Open AI Sage"><i data-lucide="sparkles" class="zy-ico"></i></button>
+      </main>
+
+      <div class="ash-resizer" id="resizer-right" aria-hidden="true"></div>
+
+      <!-- Right: Dedicated AI Sage Panel -->
+      <aside class="ash-panel ash-right-panel" id="ai-panel">
+        <div class="ash-panel-head">
+          <div class="ash-ai-head-title">
+            <h3><i data-lucide="sparkles" class="zy-ico"></i> AI Sage</h3>
+            <span class="ash-model-badge" id="ai-model-badge" hidden></span>
+            <small class="ash-ai-scope" id="ai-scope-hint">Reads your current view</small>
+          </div>
+          <div class="ash-ai-head-actions">
+            <button type="button" class="ash-chip" id="ai-lang-btn" title="Toggle English / Hinglish">EN</button>
+            <button type="button" class="ash-icon-btn" id="ai-clear-btn" title="Clear chat" aria-label="Clear chat"><i data-lucide="trash-2" class="zy-ico"></i></button>
+            <button type="button" class="ash-icon-btn ash-tablet-only" id="close-ai-btn" aria-label="Close AI Sage"><i data-lucide="x" class="zy-ico"></i></button>
+          </div>
+        </div>
+
+        <div class="ash-ai-quick">
+          <button class="ash-chip" id="ai-summarize-btn"><i data-lucide="file-text" class="zy-ico"></i> Summarize</button>
+          <button class="ash-chip" id="ai-keytakeaways-btn"><i data-lucide="lightbulb" class="zy-ico"></i> Insights</button>
+          <button class="ash-chip" id="ai-flashcards-btn"><i data-lucide="layers" class="zy-ico"></i> Flashcards</button>
+          <button class="ash-chip" id="ai-quiz-btn"><i data-lucide="help-circle" class="zy-ico"></i> Quiz</button>
+          <button class="ash-chip" id="ai-examqs-btn"><i data-lucide="award" class="zy-ico"></i> Exam Qs</button>
+        </div>
+        <div class="ash-chat-box" id="ai-chat-box">
+          <div class="ash-msg assistant">Peace, traveler. Open any PDF, Markdown, or DOCX scroll, highlight text or ask me anything about it.</div>
+        </div>
+        <div class="ash-quote-chip" id="ai-quote-chip" hidden>
+          <span class="ash-quote-text" id="ai-quote-text"></span>
+          <button type="button" class="ash-icon-btn" id="ai-quote-clear" aria-label="Remove quote"><i data-lucide="x" class="zy-ico"></i></button>
+        </div>
+        <div class="ash-ai-connect-banner" id="ai-connect-banner" hidden>
+          <span>Sign in with OpenRouter for 50 free AI messages/day</span>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button type="button" class="ash-btn-amber" id="ai-connect-btn">Connect OpenRouter</button>
+            <button type="button" class="ash-btn-ghost" id="ai-guide-btn" title="How to connect"><i data-lucide="help-circle" class="zy-ico"></i> Guide</button>
+          </div>
+        </div>
+        <form id="ai-chat-form" class="ash-chat-form">
+          <textarea id="ai-input" rows="1" placeholder="Ask about this section..." required></textarea>
+          <button type="submit" class="ash-btn-amber" id="ai-send-btn">Ask</button>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Separate Tabletopy-Style Soundboard Dialog -->
+  <dialog id="audio-modal" class="ash-modal ash-modal-wide">
+    <div class="ash-modal-card">
+      <div class="ash-panel-head">
+        <h3><i data-lucide="headphones" class="zy-ico"></i> Ashram Soundboard</h3>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button type="button" class="ash-chip" id="stop-all-audio-btn" title="Stop all sounds"><i data-lucide="volume-x" class="zy-ico"></i> Stop All</button>
+          <button type="button" class="ash-icon-btn" id="close-audio-btn" aria-label="Close Soundboard"><i data-lucide="x" class="zy-ico"></i></button>
+        </div>
+      </div>
+
+      <div class="ash-tabs" style="grid-template-columns:repeat(4,1fr)">
+        <button type="button" class="ash-tab active" data-scat="nature"><i data-lucide="trees" class="zy-ico"></i> Nature</button>
+        <button type="button" class="ash-tab" data-scat="ashram"><i data-lucide="flame" class="zy-ico"></i> Ashram</button>
+        <button type="button" class="ash-tab" data-scat="music"><i data-lucide="music" class="zy-ico"></i> Music</button>
+        <button type="button" class="ash-tab" data-scat="sfx"><i data-lucide="sparkles" class="zy-ico"></i> SFX</button>
+      </div>
+
+      <div class="ash-preset-row">
+        <button type="button" class="ash-chip" data-preset="monsoon"><i data-lucide="cloud-rain" class="zy-ico"></i> Monsoon</button>
+        <button type="button" class="ash-chip" data-preset="lantern"><i data-lucide="flame" class="zy-ico"></i> Lantern</button>
+        <button type="button" class="ash-chip" data-preset="dawn"><i data-lucide="sunrise" class="zy-ico"></i> Dawn</button>
+        <button type="button" class="ash-chip" data-preset="ocean"><i data-lucide="waves" class="zy-ico"></i> Ocean</button>
+        <button type="button" class="ash-chip" id="save-mix-btn"><i data-lucide="save" class="zy-ico"></i> Save Mix</button>
+        <button type="button" class="ash-chip" id="load-mix-btn" hidden><i data-lucide="star" class="zy-ico"></i> My Mix</button>
+      </div>
+
+      <div class="ash-sound-grid" id="sound-grid"></div>
+
+      <label class="ash-slider" style="padding-top:4px;border-top:1px solid rgba(255,255,255,0.08)">
+        <span><i data-lucide="volume-2" class="zy-ico"></i> Master Volume <em id="val-master">75%</em></span>
+        <input type="range" id="vol-master" min="0" max="100" value="75" />
+      </label>
+    </div>
+  </dialog>
+
+  <!-- Settings Modal -->
+  <dialog id="settings-modal" class="ash-modal">
+    <div class="ash-modal-card" id="settings-form">
+      <div class="ash-panel-head">
+        <h3><i data-lucide="settings" class="zy-ico"></i> Settings (BYOK &amp; OPFS)</h3>
+        <button type="button" class="ash-icon-btn" id="close-settings-btn" aria-label="Close Settings"><i data-lucide="x" class="zy-ico"></i></button>
+      </div>
+      <label class="ash-field">
+        <span>Background Scene Mode</span>
+        <select id="cfg-scene-mode">
+          <option value="3d">3D Live Forest (Three.js)</option>
+          <option value="static">Static Sanctuary (Battery Saver)</option>
+        </select>
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <label class="ash-field">
+          <span>Liquid Glass</span>
+          <select id="cfg-glass-style">
+            <option value="frosted">Frosted (Default)</option>
+            <option value="crystal">Crystal (Prism)</option>
+            <option value="lite">Lite (Subtle)</option>
+          </select>
+        </label>
+        <label class="ash-field">
+          <span>Button Motion</span>
+          <select id="cfg-motion-style">
+            <option value="crisp">Crisp Spring</option>
+            <option value="calm">Calm (No Bounce)</option>
+            <option value="jelly">Jelly Bounce</option>
+          </select>
+        </label>
+      </div>
+      <div class="ash-or-oauth-row">
+        <div class="ash-or-oauth-meta">
+          <span style="font-size:0.78rem;color:var(--muted-light)">OpenRouter Account</span>
+          <small id="or-auth-status" class="ash-muted">Not connected</small>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="ash-btn-amber" id="or-oauth-btn">Connect OpenRouter</button>
+          <button type="button" class="ash-btn-ghost" id="or-guide-btn" title="How to connect"><i data-lucide="help-circle" class="zy-ico"></i> Guide</button>
+          <button type="button" class="ash-btn-ghost" id="or-disconnect-btn" hidden>Disconnect</button>
+        </div>
+      </div>
+      <label class="ash-field">
+        <span>OpenRouter API Key (manual fallback, stored in OPFS)</span>
+        <input type="password" id="cfg-key" placeholder="sk-or-v1-..." autocomplete="new-password" />
+      </label>
+      <label class="ash-field">
+        <span>Free-Model Routing</span>
+        <div style="display:flex;align-items:center;gap:6px">
+          <select id="cfg-model" style="flex:1;min-width:0">
+            <option value="openrouter/free">openrouter/free (Auto Router)</option>
+            <option value="meta-llama/llama-3.3-70b-instruct:free">meta-llama/llama-3.3-70b-instruct:free</option>
+            <option value="google/gemma-3-27b-it:free">google/gemma-3-27b-it:free</option>
+            <option value="qwen/qwen3-14b:free">qwen/qwen3-14b:free</option>
+            <option value="mistralai/mistral-small-3.1-24b-instruct:free">mistralai/mistral-small-3.1-24b-instruct:free</option>
+          </select>
+          <button type="button" class="ash-icon-btn" id="refresh-models-btn" title="Refresh free models from OpenRouter" aria-label="Refresh free models" hidden style="width:32px;height:32px;flex-shrink:0"><i data-lucide="refresh-cw" class="zy-ico"></i></button>
+        </div>
+      </label>
+      <label class="ash-field">
+        <span>Pomodoro Focus Minutes</span>
+        <input type="number" id="cfg-focus-mins" min="5" max="120" value="25" />
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;color:var(--muted-light)">
+        <input type="checkbox" id="cfg-page-sfx" />
+        Play soft page-turn SFX on page change
+      </label>
+      <div id="opfs-storage-manager" class="ash-storage-box"></div>
+      <div class="ash-settings-legal-row">
+        <button type="button" class="ash-btn-ghost" id="open-legal-btn"><i data-lucide="shield-check" class="zy-ico"></i> Privacy, Terms &amp; Copyright</button>
+        <a href="https://t.me/darkkingdomtube" target="_blank" rel="noopener noreferrer" class="ash-btn-ghost" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px"><i data-lucide="send" class="zy-ico"></i> Support</a>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+        <button type="button" class="ash-btn-amber" id="save-settings-btn">Save to OPFS</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- TOC Modal -->
+  <dialog id="toc-modal" class="ash-modal">
+    <div class="ash-modal-card">
+      <div class="ash-panel-head">
+        <h3><i data-lucide="list" class="zy-ico"></i> Table of Contents</h3>
+        <button type="button" class="ash-icon-btn" id="close-toc-btn" aria-label="Close"><i data-lucide="x" class="zy-ico"></i></button>
+      </div>
+      <div class="ash-doc-list" id="toc-list" style="max-height:55vh"></div>
+    </div>
+  </dialog>
+
+  <!-- 4-7-8 Breathing Reset Modal -->
+  <dialog id="breathe-modal" class="ash-modal">
+    <div class="ash-modal-card" style="align-items:center;text-align:center">
+      <div class="ash-panel-head" style="width:100%">
+        <h3><i data-lucide="wind" class="zy-ico"></i> 4-7-8 Breathing Reset</h3>
+        <button type="button" class="ash-icon-btn" id="close-breathe-btn" aria-label="Close"><i data-lucide="x" class="zy-ico"></i></button>
+      </div>
+      <div class="ash-breathe-orb" id="breathe-orb">Inhale</div>
+      <p class="ash-muted" id="breathe-sub">Inhale 4s · Hold 7s · Exhale 8s</p>
+    </div>
+  </dialog>
+
+  <!-- Interactive Flashcards & Quiz Modal -->
+  <dialog id="study-modal" class="ash-modal ash-modal-wide">
+    <div class="ash-modal-card">
+      <div class="ash-panel-head">
+        <h3 id="study-modal-title"><i data-lucide="layers" class="zy-ico"></i> Study Deck</h3>
+        <div class="ash-ai-head-actions">
+          <button type="button" class="ash-icon-btn" id="study-regen-btn" title="Regenerate Deck" aria-label="Regenerate Deck" hidden><i data-lucide="refresh-cw" class="zy-ico"></i></button>
+          <button type="button" class="ash-icon-btn" id="close-study-btn" aria-label="Close"><i data-lucide="x" class="zy-ico"></i></button>
+        </div>
+      </div>
+      <div id="study-modal-body"></div>
+    </div>
+  </dialog>
+
+  <!-- Delete Confirmation Modal -->
+  <dialog id="confirm-modal" class="ash-modal">
+    <div class="ash-modal-card">
+      <div class="ash-panel-head">
+        <h3 id="confirm-title"><i data-lucide="trash-2" class="zy-ico"></i> Confirm Removal</h3>
+        <button type="button" class="ash-icon-btn" id="confirm-cancel-x" aria-label="Close"><i data-lucide="x" class="zy-ico"></i></button>
+      </div>
+      <p class="ash-muted" id="confirm-detail" style="font-size:0.84rem;line-height:1.45"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+        <button type="button" class="ash-btn-ghost" id="confirm-cancel-btn">Cancel</button>
+        <button type="button" class="ash-btn-danger" id="confirm-ok-btn">Remove</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- OpenRouter Connection Guide Modal -->
+  <dialog id="or-guide-modal" class="ash-modal ash-modal-wide">
+    <div class="ash-modal-card">
+      <div class="ash-panel-head">
+        <h3><i data-lucide="sparkles" class="zy-ico"></i> How to Connect AI Sage (Free · 50/day)</h3>
+        <button type="button" class="ash-icon-btn" id="close-or-guide-btn" aria-label="Close Guide"><i data-lucide="x" class="zy-ico"></i></button>
+      </div>
+      <div class="ash-guide-steps">
+        <div class="ash-guide-step">
+          <div class="ash-guide-shot" aria-hidden="true">
+            <svg viewBox="0 0 180 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="6" y="8" width="168" height="52" rx="12" fill="#0d1713" stroke="rgba(255,255,255,0.14)"/>
+              <rect x="16" y="20" width="66" height="8" rx="4" fill="rgba(255,255,255,0.22)"/>
+              <rect x="16" y="34" width="48" height="6" rx="3" fill="rgba(255,255,255,0.12)"/>
+              <rect x="92" y="21" width="72" height="24" rx="12" fill="#f5b84c"/>
+              <text x="128" y="36" text-anchor="middle" font-size="8" font-weight="700" fill="#161008">Connect</text>
+            </svg>
+          </div>
+          <div class="ash-guide-copy">
+            <span class="ash-guide-num">1</span>
+            <div><strong>Tap "Connect OpenRouter"</strong><p>Opens OpenRouter's secure sign-in page.</p></div>
+          </div>
+        </div>
+        <div class="ash-guide-step">
+          <div class="ash-guide-shot" aria-hidden="true">
+            <svg viewBox="0 0 180 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="6" y="8" width="168" height="52" rx="12" fill="#0d1713" stroke="rgba(255,255,255,0.14)"/>
+              <rect x="28" y="20" width="124" height="28" rx="14" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.24)"/>
+              <circle cx="46" cy="34" r="7" fill="#38bdf8"/>
+              <text x="98" y="37" text-anchor="middle" font-size="8.5" font-weight="600" fill="#edf2ee">Continue with Google</text>
+            </svg>
+          </div>
+          <div class="ash-guide-copy">
+            <span class="ash-guide-num">2</span>
+            <div><strong>Continue with Google</strong><p>Sign in with any Google account (free, takes 10 seconds).</p></div>
+          </div>
+        </div>
+        <div class="ash-guide-step">
+          <div class="ash-guide-shot" aria-hidden="true">
+            <svg viewBox="0 0 180 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="6" y="8" width="168" height="52" rx="12" fill="#0d1713" stroke="rgba(255,255,255,0.14)"/>
+              <rect x="18" y="18" width="76" height="7" rx="3.5" fill="rgba(255,255,255,0.2)"/>
+              <rect x="18" y="30" width="52" height="6" rx="3" fill="rgba(48,209,88,0.45)"/>
+              <rect x="102" y="22" width="60" height="22" rx="11" fill="#30d158"/>
+              <text x="132" y="36" text-anchor="middle" font-size="8" font-weight="700" fill="#06140b">Authorize</text>
+            </svg>
+          </div>
+          <div class="ash-guide-copy">
+            <span class="ash-guide-num">3</span>
+            <div><strong>Click "Authorize"</strong><p>Approves Zyrra Ashram; your personal key is sent straight to your browser's OPFS.</p></div>
+          </div>
+        </div>
+        <div class="ash-guide-step">
+          <div class="ash-guide-shot" aria-hidden="true">
+            <svg viewBox="0 0 180 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="6" y="8" width="168" height="52" rx="12" fill="#0d1713" stroke="rgba(245,184,76,0.35)"/>
+              <rect x="16" y="18" width="104" height="16" rx="8" fill="rgba(245,184,76,0.16)" stroke="rgba(245,184,76,0.4)"/>
+              <text x="68" y="29" text-anchor="middle" font-size="7.5" fill="#fde6b4">Summarize this chapter</text>
+              <rect x="44" y="40" width="120" height="12" rx="6" fill="rgba(168,85,247,0.22)"/>
+              <text x="104" y="49" text-anchor="middle" font-size="7" font-weight="600" fill="#e9d5ff">50 free questions / day</text>
+            </svg>
+          </div>
+          <div class="ash-guide-copy">
+            <span class="ash-guide-num">4</span>
+            <div><strong>Start Studying</strong><p>Return here automatically and ask AI Sage up to 50 free questions/day.</p></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:4px">
+        <button type="button" class="ash-btn-amber" id="or-guide-connect-btn">Connect OpenRouter Now →</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="dev-note-banner" class="ash-install-banner" role="dialog" aria-modal="true" aria-label="A Note from Your Teacher" hidden>
+    <div class="ash-install-card ash-devnote-card">
+      <div class="ash-onboard-ico" aria-hidden="true"><i data-lucide="heart-handshake" class="zy-ico"></i></div>
+      <div class="ash-devnote-txt">
+        <strong>A Quick Note From Your Teacher</strong>
+        <p>Hello — I am a teacher myself. I built this app so you have one clean, calm, and distraction-free environment to study without 20 noisy tabs or ads.</p>
+        <p><strong>Zyrra Ashram</strong> brings your organized notes, PYQs, focus timers, and study tools into one peaceful sanctuary. Explore <strong>8 Free Demo PDFs</strong> right away — and whenever you&rsquo;re ready for all <strong>250+ PDFs, AI Sage, 3D Forest &amp; 30-Sound Mixer</strong>, tap <strong>Unlock All</strong> anytime.</p>
+        <div class="ash-devnote-privacy">
+          <i data-lucide="shield-check" class="zy-ico"></i>
+          <span><strong>100% On-Device Privacy:</strong> Your notes, goals, and files are saved purely on your own device — nothing is sent anywhere, except your page question if you choose to connect AI Sage.</span>
+        </div>
+      </div>
+      <div class="ash-devnote-foot">
+        <div class="ash-devnote-sig">
+          <span>&mdash; Your Teacher, <strong>Zyrra AI</strong></span>
+          <a href="https://t.me/darkkingdomtube" target="_blank" rel="noopener noreferrer">Need help? Telegram</a>
+        </div>
+        <button type="button" class="ash-btn-amber" id="dev-note-enter-btn">Enter Sanctuary →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="install-banner" class="ash-install-banner" role="dialog" aria-modal="true" aria-label="Install Zyrra Ashram" hidden>
+    <div class="ash-install-card">
+      <img src="assets/icon.svg" alt="" width="64" height="64" class="ash-install-ico" />
+      <div class="ash-install-txt">
+        <strong>Install Zyrra Ashram</strong>
+        <small id="install-banner-sub">Add to your home screen for instant launch and offline study.</small>
+        <span class="ash-install-note"><i data-lucide="monitor-smartphone" class="zy-ico"></i> Use on Tablet or PC for a better experience</span>
+      </div>
+      <div class="ash-install-actions">
+        <button type="button" class="ash-btn-ghost" id="install-dismiss-btn">Not Now</button>
+        <button type="button" class="ash-btn-amber" id="install-app-btn">Install Now</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="or-onboard-banner" class="ash-install-banner" role="dialog" aria-modal="true" aria-label="Connect OpenRouter for AI Sage" hidden>
+    <div class="ash-install-card">
+      <div class="ash-onboard-ico" aria-hidden="true"><i data-lucide="sparkles" class="zy-ico"></i></div>
+      <div class="ash-install-txt">
+        <strong>Connect AI Sage (Free)</strong>
+        <small>Connect OpenRouter to unlock <strong>50 free AI messages/day</strong> — instant page summaries, CBSE Exam Qs, Flashcards &amp; Quizzes right inside your PDFs.</small>
+        <span class="ash-install-note"><i data-lucide="shield-check" class="zy-ico"></i> Free with Google · Key stays private in your browser</span>
+      </div>
+      <div class="ash-install-actions">
+        <button type="button" class="ash-btn-ghost" id="or-onboard-skip-btn">Skip</button>
+        <button type="button" class="ash-btn-ghost" id="or-onboard-guide-btn" title="How to connect">Guide</button>
+        <button type="button" class="ash-btn-amber" id="or-onboard-connect-btn">Connect</button>
+      </div>
+      <button type="button" class="ash-legal-link" id="onboard-legal-btn">Privacy, Terms &amp; CBSE/NCERT Disclaimer</button>
+    </div>
+  </div>
+
+  <!-- Privacy, Terms & Copyright Modal -->
+  <dialog id="legal-modal" class="ash-modal ash-modal-wide">
+    <div class="ash-modal-card">
+      <div class="ash-panel-head">
+        <h3><i data-lucide="shield-check" class="zy-ico"></i> Privacy, Terms &amp; Copyright</h3>
+        <button type="button" class="ash-icon-btn" id="close-legal-btn" aria-label="Close Legal Info"><i data-lucide="x" class="zy-ico"></i></button>
+      </div>
+      <div class="ash-legal-body">
+        <section class="ash-legal-card">
+          <h4>1. Privacy Notice (Local-First · DPDP Compliant)</h4>
+          <p><strong>Zyrra Ashram</strong> by <strong>Zyrra AI</strong> runs locally in your browser with <strong>no tracking, no analytics, and no ads</strong>.</p>
+          <p>Your books, notes, study goals, custom audio, and AI chat history are stored <strong>100% on your device</strong> (OPFS / localStorage). You can delete cached data or AI history anytime in <strong>Settings</strong>.</p>
+          <p><strong>AI Sage (OpenRouter):</strong> When you send a question, only the currently visible page text and your prompt are sent directly from your browser to <code>openrouter.ai</code> using your connected OpenRouter key.</p>
+        </section>
+        <section class="ash-legal-card">
+          <h4>2. Copyright &amp; CBSE / NCERT Disclaimer</h4>
+          <p><strong>Zyrra Ashram</strong> is an independent study workspace by <strong>Zyrra AI</strong> and is <strong>not affiliated with, endorsed by, or sponsored by CBSE or NCERT</strong>.</p>
+          <p>Official NCERT textbooks and CBSE sample papers, syllabi, and datesheets remain the copyright of their respective owners under the Indian Copyright Act, 1957 and are provided strictly for personal educational reference.</p>
+          <p>Files you upload via <strong>+ Add</strong> remain your responsibility for personal study.</p>
+        </section>
+        <section class="ash-legal-card">
+          <h4>3. Terms &amp; Support</h4>
+          <p>Software is provided &ldquo;as is&rdquo;. AI Sage summaries and Exam Qs are study aids and may contain errors — always verify against official textbooks and CBSE circulars.</p>
+          <p>For support, feedback, or copyright/takedown requests: <a href="https://t.me/darkkingdomtube" target="_blank" rel="noopener noreferrer">https://t.me/darkkingdomtube</a></p>
+        </section>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px">
+        <a href="https://t.me/darkkingdomtube" target="_blank" rel="noopener noreferrer" class="ash-btn-ghost" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px"><i data-lucide="send" class="zy-ico"></i> Contact Zyrra AI</a>
+        <button type="button" class="ash-btn-amber" id="legal-ok-btn">Got It</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Unlock Locked Library Modal (Production Build) -->
+  <dialog id="unlock-modal" class="ash-modal ash-modal-wide">
+    <form class="ash-modal-card" id="unlock-form" method="dialog">
+      <div class="ash-panel-head">
+        <h3><i data-lucide="lock" class="zy-ico"></i> Unlock Zyrra Ashram</h3>
+        <button type="button" class="ash-icon-btn" id="unlock-close-btn" aria-label="Close"><i data-lucide="x" class="zy-ico"></i></button>
+      </div>
+      <p class="ash-unlock-tagline">Zyrra Ashram is your all-in-one CBSE Class 10 Board Prep Sanctuary — Notes, PYQs, AI Sage &amp; Focus Tools.</p>
+      <p class="ash-muted" id="unlock-context-msg">Enter your access key below or contact the developer to unlock the full pack.</p>
+      <ul class="ash-unlock-perks">
+        <li><i data-lucide="check-circle-2" class="zy-ico"></i> <strong>250+ Study PDFs</strong> (Notes, PYQs, Board Sprint &amp; PDF Downloads)</li>
+        <li><i data-lucide="check-circle-2" class="zy-ico"></i> <strong>AI Sage</strong> (English &amp; Hinglish, Exam Qs, Flashcards &amp; Quizzes)</li>
+        <li><i data-lucide="check-circle-2" class="zy-ico"></i> <strong>3D Live Forest &amp; 30-Sound Mixer</strong> (Nature, Ashram &amp; Custom Music)</li>
+        <li><i data-lucide="check-circle-2" class="zy-ico"></i> <strong>Zen PDF Reader</strong> (True Fullscreen Distraction-Free Mode)</li>
+      </ul>
+      <label class="ash-field">
+        <span>Access Key / Passcode</span>
+        <input type="password" id="unlock-code-input" placeholder="Enter your unlock key…" autocomplete="off" required />
+      </label>
+      <div class="ash-unlock-error" id="unlock-error" role="alert"></div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:4px">
+        <a href="https://t.me/darkkingdomtube" target="_blank" rel="noopener noreferrer" class="ash-btn-ghost" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px"><i data-lucide="send" class="zy-ico"></i> Contact Dev</a>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="ash-btn-ghost" id="unlock-demo-btn">Free Demo</button>
+          <button type="submit" class="ash-btn-amber" id="unlock-submit-btn">Unlock All</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast-box" class="ash-toast-box"></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

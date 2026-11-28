@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="lotusGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde6a8"/>
+      <stop offset="55%" stop-color="#f5b84c"/>
+      <stop offset="100%" stop-color="#d48322"/>
+    </linearGradient>
+    <radialGradient id="lotusGlow" cx="50%" cy="55%" r="50%">
+      <stop offset="0%" stop-color="#f5b84c" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#f5b84c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="64" cy="66" r="52" fill="url(#lotusGlow)"/>
+  <g fill="none" stroke="url(#lotusGold)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 22c-12 18-12 42 0 60 12-18 12-42 0-60z" fill="rgba(245,184,76,0.14)"/>
+    <path d="M64 82C46 72 34 54 34 36c14 6 24 20 30 46z" fill="rgba(245,184,76,0.08)"/>
+    <path d="M64 82c18-10 30-28 30-46-14 6-24 20-30 46z" fill="rgba(245,184,76,0.08)"/>
+    <path d="M64 84c-24-2-40-14-46-32 16 0 32 10 46 32z"/>
+    <path d="M64 84c24-2 40-14 46-32-16 0-32 10-46 32z"/>
+    <path d="M34 94h60"/>
+  </g>
+</svg>

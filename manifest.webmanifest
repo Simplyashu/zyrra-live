@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Zyrra Ashram — 3D Forest Library & AI Sanctuary",
+  "short_name": "Zyrra Ashram",
+  "description": "Serene 3D forest sanctuary with PDF, Markdown, and DOCX reader, controllable ambient soundscape, OPFS storage, and OpenRouter AI companion.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1310",
+  "theme_color": "#0b1310",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
